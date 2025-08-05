@@ -1,0 +1,427 @@
+{
+  "name": "JOB ALERT",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            },
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f83e2d61-1635-493c-8af6-66a4f21dad1b",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://in.linkedin.com/jobs/python-programmer-jobs",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "94379cdd-80b7-4205-b017-68afad775860",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "job_title",
+              "cssSelector": ".base-search-card__title",
+              "returnArray": true
+            },
+            {
+              "key": "company_name",
+              "cssSelector": "h4.base-search-card__subtitle a",
+              "returnArray": true
+            },
+            {
+              "key": "job_link",
+              "cssSelector": "a.base-card__full-link",
+              "returnValue": "attribute",
+              "attribute": "href",
+              "returnArray": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "76958d9c-045c-4379-b319-a9c5e9167e40",
+      "name": "HTML"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "# Improved and cleaned code for n8n\nimport pandas as pd\n\n# Defensive Check: Ensure items list and data exist\nif not items or not items[0].get('json'):\n    print(\"No data received or data is in an unexpected format. Returning empty list.\")\n    return [[]]\n\n# Extract the lists from the single item\ndata = items[0]['json']\njob_titles = data.get('job_title', [])\ncompany_names = data.get('company_name', [])\njob_links = data.get('job_link', [])\n\njob_listings = []\n\n# Use zip to combine lists into tuples\nfor title, company_entry, link in zip(job_titles, company_names, job_links):\n    # Clean title\n    title_text = title.strip() if title else ''\n    \n    # Clean company name: split by newline to remove LinkedIn part\n    company_name_cleaned = ''\n    if company_entry:\n        # e.g., 'Infosys\\n[https://linkedin.com...]' → 'Infosys'\n        company_name_cleaned = company_entry.split('\\n')[0].strip()\n\n    # Clean link (in your data, 'job_link' just repeats the title; if you have real URLs, replace this step)\n    link_cleaned = link.strip() if link else ''\n    \n    # Filter: keep only jobs with 'python' or 'programmer' in the title (case-insensitive)\n    if 'python' in title_text.lower() or 'programmer' in title_text.lower():\n        job_listings.append({\n            'job_title': title_text,\n            'company': company_name_cleaned,\n            'link': link_cleaned,\n            'summary_status': 'Pending'\n        })\n\n# Return list of dictionaries so n8n can process each as an item\nreturn job_listings\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "85b00e39-4bdf-41d7-b6db-00b05d601053",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1J05aQtL13usiyMd0S4gdD05Q1ex0QPfmSneovyqd3M0",
+          "mode": "list",
+          "cachedResultName": "JOB_n8n",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1J05aQtL13usiyMd0S4gdD05Q1ex0QPfmSneovyqd3M0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1J05aQtL13usiyMd0S4gdD05Q1ex0QPfmSneovyqd3M0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "job_title": "={{ $json.job_title }}",
+            "company": "={{ $json.company }}",
+            "link": "={{ $json.link }}",
+            "summary_status": "={{ $json.summary_status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "job_title",
+              "displayName": "job_title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "link",
+              "displayName": "link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "summary_status",
+              "displayName": "summary_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        832,
+        0
+      ],
+      "id": "5976b912-e67f-4b93-8ae1-2d3e0d1bd5ea",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "OQ8kp7sxoEhtDlvJ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Summarize the following job posting in 3-4 sentences, highlighting the key responsibilities, required skills, and the company. Do not use generic phrases like \"The job is for...\".\nJob Title: {{ $json.job_title }}\nCompany: {{ $json.company }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        16
+      ],
+      "id": "e4459340-54de-4da0-b224-227f17fe9999",
+      "name": "Message a model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "PVO12nizn61QVvWi",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "maxItems": 3
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1056,
+        -48
+      ],
+      "id": "1442836c-9d14-49eb-a464-cb0a0b0e4f22",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1280,
+        16
+      ],
+      "id": "fc9d90b1-8f81-4dcd-9d8a-1c340e258edf",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1472,
+        -128
+      ],
+      "id": "f3995cd4-3feb-451c-ac7f-4fe3741b0f0a",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "language": "python",
+        "pythonCode": "# Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor item in _input.all():\n  item.json.myNewField = 1\nreturn _input.all()"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        -128
+      ],
+      "id": "041aac7b-be84-4898-83ba-8e9248205c3c",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "sendTo": "ramanasolekar5@gmail.com",
+        "subject": "JOB ALERT",
+        "message": "=<h3>New Job Alert: {{ $json.job_title }} at {{ $json.company }}</h3> <p><b>Company:</b> {{ $json.company }}</p> <p><b>Link:</b> <a href=\"{{ $json.link }}\">{{ $json.link }}</a></p> <p><b>Job Summary:</b></p> <p>{{ $json.content.parts[0].text }}</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1888,
+        -128
+      ],
+      "id": "721f7824-5675-4b51-8d2a-14f8f8094f91",
+      "name": "Send a message",
+      "webhookId": "910cdee1-db3d-4e48-aa15-24562d29a576",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YgGTACOXrJJ2PryA",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "cb10588a-b375-4b76-8510-fbcaad0407a4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2ba1f2140d2de8d6c533a8a203f9ce9e0cfdff53791116ab37882bf249209f11"
+  },
+  "id": "FgQlUjPMEljqTTut",
+  "tags": []
+}
